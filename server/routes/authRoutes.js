@@ -6,6 +6,15 @@ import authMiddleware from '../middleware/auth.js';
 
 const router = express.Router();
 
+function getJwtSecret(res) {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    res.status(500).json({ error: 'JWT_SECRET is not configured on the server.' });
+    return null;
+  }
+  return secret;
+}
+
 // @route   POST /api/auth/signup
 // @desc    Register a new user
 router.post('/signup', async (req, res) => {
@@ -15,7 +24,6 @@ router.post('/signup', async (req, res) => {
     return res.status(400).json({ error: 'Please provide both email and password.' });
   }
 
-  // Simple email format check
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   if (!emailRegex.test(email)) {
     return res.status(400).json({ error: 'Please enter a valid email address.' });
@@ -25,37 +33,24 @@ router.post('/signup', async (req, res) => {
     return res.status(400).json({ error: 'Password must be at least 6 characters long.' });
   }
 
+  const jwtSecret = getJwtSecret(res);
+  if (!jwtSecret) return;
+
   try {
-    // Check if user already exists
     const existingUser = await getUserByEmail(email);
     if (existingUser) {
       return res.status(400).json({ error: 'An account with this email address already exists.' });
     }
 
-    // Hash the password
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
 
-    // Save to DB
-    const user = await saveUser({
-      email,
-      password: hashedPassword
-    });
-
-    // Create JWT
-    const jwtSecret = process.env.JWT_SECRET || 'api_corner_secret_key';
-    const token = jwt.sign(
-      { userId: user.id },
-      jwtSecret,
-      { expiresIn: '7d' } // token valid for 7 days
-    );
+    const user = await saveUser({ email, password: hashedPassword });
+    const token = jwt.sign({ userId: user.id }, jwtSecret, { expiresIn: '7d' });
 
     res.status(201).json({
       token,
-      user: {
-        id: user.id,
-        email: user.email
-      }
+      user: { id: user.id, email: user.email }
     });
   } catch (err) {
     console.error('Signup error:', err);
@@ -72,33 +67,25 @@ router.post('/login', async (req, res) => {
     return res.status(400).json({ error: 'Please enter both email and password.' });
   }
 
+  const jwtSecret = getJwtSecret(res);
+  if (!jwtSecret) return;
+
   try {
-    // Find user
     const user = await getUserByEmail(email);
     if (!user) {
       return res.status(400).json({ error: 'Invalid login credentials.' });
     }
 
-    // Check password
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
       return res.status(400).json({ error: 'Invalid login credentials.' });
     }
 
-    // Create JWT
-    const jwtSecret = process.env.JWT_SECRET || 'api_corner_secret_key';
-    const token = jwt.sign(
-      { userId: user.id },
-      jwtSecret,
-      { expiresIn: '7d' }
-    );
+    const token = jwt.sign({ userId: user.id }, jwtSecret, { expiresIn: '7d' });
 
     res.json({
       token,
-      user: {
-        id: user.id,
-        email: user.email
-      }
+      user: { id: user.id, email: user.email }
     });
   } catch (err) {
     console.error('Login error:', err);
