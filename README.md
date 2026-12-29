@@ -1,98 +1,125 @@
-# ⚡ API Corner
+# API Corner
 
-A unified, premium API Marketplace & Gateway designed for developers and engineering students. Exposes high-demand APIs alongside a live, terminal-style sandbox playground.
+API Corner is a developer-facing API marketplace and browser playground built with React and Express. It combines API directory pages, authentication and a set of example endpoints that return sample or simulated data.
 
-API Corner is styled with a custom **grayscale glassmorphic theme** featuring striking **neon blue accents** and responsive micro-animations.
+> **Important:** Several public endpoints are explicitly mock/demo implementations. Their responses are useful for UI and API exploration; they are not live weather, threat-intelligence, blockchain, code-execution, image-generation, or LLM services.
 
----
+## Features
 
-## 🎨 Key Features
+- **API directory:** Browse API listings and open individual API detail pages.
+- **Interactive playground:** Explore endpoint parameters and JSON responses.
+- **Authentication:** Email/password signup and login with bcrypt password hashing and JWT-based sessions.
+- **User dashboard:** Access authenticated application views.
+- **Example endpoints:** Weather-like, quotes, users, AI-text, code-execution, security, ROI, image, blockchain, and Study Buddy-style demo endpoints.
+- **Presentation generator:** Generate the repository's PowerPoint deck with the included Node script.
 
-* **Terminal-Style Playground:** Test endpoints directly from the browser with zero friction. Inspect instant formatted JSON responses and copy output payloads with a single click.
-* **Aggregated Flagship Systems:**
-  * **📚 AI Study Buddy:** An intelligent academic sidekick. Exposes 7 student-centric APIs for roadmaps, concepts explanation, quiz generation, resume reviews, code parsing, streaking, and mock interviews.
-  * **📈 AI ROI Performance Analyzer:** Calculates cost-savings and automation efficiency using predictive analytics logic.
-* **Modern Grayscale UI:** Sleek, high-contrast dark theme powered by frosted glass elements, structured parameter forms, and glowing animations.
-* **Unified Developer Dashboard:** Access generated mock API credentials, production/development keys, and view request analytics.
-* **Advanced Category Filters:** Instantly navigate through endpoints (Academic AI, Artificial Intelligence, Development, Finance, Weather) using dynamic filter pills.
+## Architecture
 
----
+```mermaid
+flowchart LR
+    Browser[React + Vite Client] --> Express[Express Server]
+    Express --> Auth[Authentication Routes]
+    Express --> Directory[API Directory Routes]
+    Express --> Public[Demo API Routes]
+    Express --> History[History Routes]
+    Auth --> Store[(Configured User Store)]
+    Directory --> Catalog[API Listing Data]
+```
 
-## 📚 Exposing the AI Study Buddy Ecosystem
+## Technology stack
 
-API Corner features the **AI Study Buddy** integration, exposing these endpoints:
+- **Frontend:** React, React Router, Vite, Lucide React
+- **Backend:** Node.js, Express
+- **Authentication:** bcryptjs, jsonwebtoken
+- **Configuration:** dotenv
+- **Persistence:** MongoDB integration with a local fallback, depending on server configuration
+- **Presentation generation:** pptxgenjs
 
-| Endpoint | Method | Purpose | Key Parameters |
-| :--- | :---: | :--- | :--- |
-| `/api/public/study-buddy/generate-roadmap` | `GET` | Creates weekly study plans and strategies | `branch`, `year`, `goals`, `level` |
-| `/api/public/study-buddy/explain-topic` | `GET` | Explains CS concepts using analogies & code | `topic`, `level` |
-| `/api/public/study-buddy/analyze-resume` | `GET` | Reviews skill keywords for ATS compatibility | `skills`, `experience` |
-| `/api/public/study-buddy/generate-quiz` | `GET` | Generates revision multiple-choice questions | `topic`, `count` |
-| `/api/public/study-buddy/code-review` | `GET` | Analyzes code for complexity & vulnerabilities | `language`, `code` |
-| `/api/public/study-buddy/track-progress` | `GET` | Tracks streaks & increments RPG experience points | `hours`, `topic`, `streak` |
-| `/api/public/study-buddy/mock-interview` | `GET` | Simulates HR & tech interview questions | `role`, `difficulty` |
-
----
-
-## 🛠️ Technology Stack
-
-* **Frontend:** React.js (Vite), Lucide Vectors, Framer Motion transitions.
-* **Backend:** Node.js, Express.js Router, Mock AI intelligence layers.
-* **Styling:** Custom Grayscale & Neon Cyan CSS system with advanced layouts.
-* **Presentations:** `pptxgenjs` Node deck engine.
-* **Persistence Ready:** Formatted for MongoDB/PostgreSQL schemas.
-
----
-
-## 🚀 Getting Started
+## Getting started
 
 ### Prerequisites
 
-Ensure you have [Node.js](https://nodejs.org/) installed on your machine.
+- Node.js (use a current supported LTS release)
+- npm
 
-### Installation
+### Install dependencies
 
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/Karthhikk18/api-corner.git
-   cd api-corner
-   ```
+From the repository root:
 
-2. Install all dependencies for both the frontend and backend:
-   ```bash
-   npm install
-   ```
+```bash
+npm install
+npm install --prefix server
+npm install --prefix Client
+```
 
-### Running Locally
+### Configure the backend
 
-1. **Build client assets:**
-   ```bash
-   npm run build
-   ```
+Create `server/.env` from the example:
 
-2. **Start the Express server:**
-   ```bash
-   npm run start
-   ```
+```bash
+cp server/.env.example server/.env
+```
 
-3. Open your browser and navigate to:
-   **[http://localhost:5000](http://localhost:5000)**
+Set a unique, high-entropy `JWT_SECRET`. If you use MongoDB, configure `MONGODB_URI` as well. Never commit the populated environment file.
 
----
+### Run the application
 
-## 📊 PowerPoint Deck Generation
+Build the frontend and start the Express server from the repository root:
 
-API Corner contains a built-in Node.js presentation generator using `pptxgenjs` to render the business and architecture slides.
+```bash
+npm run build
+npm start
+```
 
-To generate/update the `API_Marketplace_Presentation.pptx` file, run:
+The server uses port `5000` by default. Set `PORT` to override it.
+
+For frontend development:
+
+```bash
+cd Client
+npm run dev
+```
+
+For backend development:
+
+```bash
+cd server
+npm run dev
+```
+
+## API routes
+
+| Route | Purpose |
+|---|---|
+| `GET /api/directory` | List API catalog entries |
+| `GET /api/directory/:id` | Fetch one catalog entry |
+| `POST /api/auth/signup` | Register an account |
+| `POST /api/auth/login` | Authenticate and return a JWT |
+| `GET /api/auth/me` | Fetch the authenticated user's profile |
+| `GET /api/public/*` | Example and simulated public endpoints |
+| `/api/history/*` | User history routes |
+
+The public demo endpoints are mounted under `/api/public`. Inspect [server/routes/publicApis.js](server/routes/publicApis.js) for their required query parameters and response shapes.
+
+## PowerPoint generation
+
 ```bash
 node generate_presentation.js
 ```
 
----
+This runs the included `pptxgenjs` presentation generator.
 
-## 🔮 Future Roadmap
+## Production hardening checklist
 
-* **Phase 1 (Performance Core):** Migrate mock endpoints into high-performance Python FastAPI threads and integrate a Redis cache.
-* **Phase 2 (Secure Platform):** Setup PostgreSQL/MongoDB persistence and build live Socket.io study and collaboration rooms.
-* **Phase 3 (Advanced AI features):** Introduce WebRTC for real-time AI Voice tutoring and auto-generate concept mindmaps.
+Before treating this as a production API platform:
+
+- Configure `JWT_SECRET` through the deployment environment.
+- Restrict CORS to approved frontend origins.
+- Add request validation, rate limiting, and authentication/authorization checks to protected operations.
+- Replace simulated endpoint responses with real providers only when integrations are implemented.
+- Add automated tests for authentication, API routes, and persistence.
+- Confirm database durability and deployment health.
+
+## License
+
+No license file is currently present in this repository. Unless a license is added, standard copyright restrictions apply.
